@@ -1,162 +1,165 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { Lock, Download, ShieldX, Eye, X } from 'lucide-react'
+import { Download, Eye, FileX, X } from 'lucide-react'
+import { API } from '../lib/api'
 
-const API = import.meta.env.VITE_API_URL
+const MAX_TRIES = 3
+
+function filenameFrom(disposition) {
+  if (!disposition) return 'download'
+  const part = disposition.split('filename=')[1]
+  return part ? part.replace(/"/g, '') : 'download'
+}
 
 export default function AccessPage() {
   const { fileId } = useParams()
   const [password, setPassword] = useState('')
-  const [loading, setLoading]   = useState(false)
-  const [deleted, setDeleted]   = useState(false)
-  const [attemptsLeft, setAttemptsLeft] = useState(3)
-  const [preview, setPreview]     = useState(null)
-  const [fileData, setFileData]   = useState(null)
+  const [busy, setBusy] = useState(null)
+  const [slow, setSlow] = useState(false)
+  const [gone, setGone] = useState(null)
+  const [triesLeft, setTriesLeft] = useState(MAX_TRIES)
+  const [error, setError] = useState('')
+  const [preview, setPreview] = useState(null)
 
-  async function handleVerify(e, action = 'download') {
-    if (e) e.preventDefault()
-    setLoading(true)
+  async function unlock(action) {
+    if (!password) {
+      setError('Write the password the sender gave you.')
+      document.getElementById('access-pw')?.focus()
+      return
+    }
+    setError('')
+    setBusy(action)
+    setSlow(false)
+    const slowTimer = setTimeout(() => setSlow(true), 5000)
 
     try {
-      const response = await axios.post(
-        `${API}/api/file/${fileId}/verify`,
-        { password },
-        { responseType: 'blob' }
-      )
-
-      const blob = new Blob([response.data], { type: response.headers['content-type'] })
-      const url  = window.URL.createObjectURL(blob)
-      
-      const disposition = response.headers['content-disposition']
-      const filename = disposition
-        ? disposition.split('filename=')[1].replace(/"/g, '')
-        : 'download'
+      const response = await axios.post(`${API}/api/file/${fileId}/verify`, { password }, { responseType: 'blob' })
+      const type = response.headers['content-type'] || 'application/octet-stream'
+      const url = window.URL.createObjectURL(new Blob([response.data], { type }))
+      const name = filenameFrom(response.headers['content-disposition'])
 
       if (action === 'download') {
-        const link = document.createElement('a')
-        link.href  = url
-        link.setAttribute('download', filename)
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        toast.success('File downloaded!')
+        const a = document.createElement('a')
+        a.href = url
+        a.download = name
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        toast.success('File saved')
       } else {
-        setPreview({ url, type: response.headers['content-type'], name: filename })
+        setPreview({ url, type, name })
       }
-
     } catch (err) {
-      // For blob responses, we need to read the error message from the blob
-      const errorData = err.response?.data
-      let message = 'Something went wrong'
-      
-      if (errorData instanceof Blob) {
-        const text = await errorData.text()
-        try {
-          const parsed = JSON.parse(text)
-          message = parsed.error || message
-          if (err.response.status === 401) {
-             setAttemptsLeft(parsed.attemptsLeft ?? attemptsLeft - 1)
-          }
-        } catch (e) {}
-      }
-
+      let message = 'Something went wrong. Try again.'
       const status = err.response?.status
-      if ([403, 410, 404].includes(status)) setDeleted(true)
-      toast.error(message)
+      const body = err.response?.data
+      if (body instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await body.text())
+          message = parsed.error || message
+          if (status === 401) setTriesLeft(parsed.attemptsLeft ?? Math.max(0, triesLeft - 1))
+        } catch { /* keep the default message */ }
+      } else if (!err.response) {
+        message = 'The server did not answer. Check your connection and try again.'
+      }
+      if ([403, 404, 410].includes(status)) setGone(message)
+      else setError(message)
     } finally {
-      setLoading(false)
+      clearTimeout(slowTimer)
+      setBusy(null)
+      setSlow(false)
     }
   }
 
-  if (preview) return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col p-6">
-      <div className="flex items-center justify-between mb-6 bg-gray-900 p-4 rounded-2xl">
-        <div>
-          <h2 className="text-xl font-bold">{preview.name}</h2>
-          <p className="text-sm text-gray-400">{preview.type}</p>
-        </div>
-        <div className="flex gap-3">
-          <a href={preview.url} download={preview.name} 
-             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-xl transition font-semibold">
-            <Download size={18} /> Download
-          </a>
-          <button onClick={() => setPreview(null)}
-                  className="bg-gray-800 hover:bg-gray-700 p-2 rounded-xl transition">
-            <X size={24} />
-          </button>
-        </div>
-      </div>
-      
-      <div className="flex-1 bg-gray-900 rounded-3xl overflow-hidden flex items-center justify-center p-4">
-        {preview.type.startsWith('image/') ? (
-          <img src={preview.url} alt={preview.name} className="max-w-full max-h-full object-contain" />
-        ) : preview.type === 'application/pdf' ? (
-          <iframe src={preview.url} className="w-full h-full border-none rounded-2xl" title="PDF Preview" />
-        ) : (
-          <div className="text-center space-y-4">
-             <ShieldX size={64} className="mx-auto text-gray-600" />
-             <p className="text-gray-400 italic">Preview not available for this file type.</p>
-             <a href={preview.url} download={preview.name} className="text-blue-400 hover:underline">Download to view</a>
+  if (preview) {
+    return (
+      <div className="wrap preview">
+        <div className="preview__bar">
+          <div>
+            <h1 className="preview__name">{preview.name}</h1>
+            <span className="muted">{preview.type}</span>
           </div>
-        )}
+          <div className="btn-row">
+            <a className="btn btn--primary" href={preview.url} download={preview.name}><Download size={18} aria-hidden="true" />Save file</a>
+            <button type="button" className="btn btn--secondary" onClick={() => setPreview(null)}><X size={18} aria-hidden="true" />Close</button>
+          </div>
+        </div>
+        <div className="preview__body">
+          {preview.type.startsWith('image/') ? (
+            <img src={preview.url} alt={preview.name} />
+          ) : preview.type === 'application/pdf' ? (
+            <iframe src={preview.url} title={preview.name} />
+          ) : (
+            <p className="preview__none">This file type does not open in the browser. Save it to read it.</p>
+          )}
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
-  if (deleted) return (
-    <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center p-6">
-      <div className="bg-gray-900 rounded-2xl p-8 max-w-sm w-full text-center space-y-4 shadow-2xl border border-red-900/30">
-        <ShieldX size={48} className="mx-auto text-red-500" />
-        <h2 className="text-2xl font-bold text-red-400">File Destroyed</h2>
-        <p className="text-gray-400">This file no longer exists or the link has expired. It has been permanently deleted from our servers.</p>
+  if (gone) {
+    return (
+      <div className="wrap grid app-grid">
+        <div className="span-5 app-intro">
+          <FileX size={32} aria-hidden="true" className="app-intro__icon" />
+          <h1>This file is gone</h1>
+          <p className="t-lead">{gone} A file is deleted when its link expires, its downloads run out or three wrong passwords are tried.</p>
+          <div className="btn-row"><Link className="btn btn--primary" to="/upload">Send a file</Link></div>
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center p-6">
-      <div className="bg-gray-900 rounded-2xl p-8 max-w-sm w-full space-y-6 shadow-2xl border border-gray-800">
+    <div className="wrap grid app-grid">
+      <div className="span-5 app-intro">
+        <h1>A private file is waiting</h1>
+        <p className="t-lead">Write the password the sender gave you. Three wrong passwords delete the file.</p>
+        <dl className="summary" aria-label="What you can do with the file">
+          <div><dt>Tries left</dt><dd>{triesLeft} of {MAX_TRIES}</dd></div>
+          <div><dt>Preview</dt><dd>Images and PDFs</dd></div>
+          <div><dt>Save</dt><dd>Any file type</dd></div>
+        </dl>
+      </div>
 
-        <div className="text-center">
-          <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Lock size={32} className="text-blue-400" />
-          </div>
-          <h2 className="text-2xl font-bold">Secure File</h2>
-          <p className="text-gray-400 text-sm mt-1">Enter password to unlock file</p>
-        </div>
-
-        <form onSubmit={handleVerify} className="space-y-4">
+      <form className="span-6 start-7 app-card" onSubmit={e => { e.preventDefault(); unlock('download') }} noValidate>
+        <div className="field">
+          <label className="field__label" htmlFor="access-pw">Password</label>
           <input
+            id="access-pw"
+            className="input input--lg"
             type="password"
-            placeholder="••••••••"
+            autoComplete="off"
+            autoFocus
             value={password}
             onChange={e => setPassword(e.target.value)}
-            className="w-full bg-gray-800 rounded-xl px-4 py-4 outline-none text-white text-center text-2xl tracking-[0.5em] transition focus:ring-2 focus:ring-blue-500/50"
-            autoFocus
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby="access-error"
           />
+          <p className="field__error" id="access-error" role={error ? 'alert' : undefined}>{error}</p>
+        </div>
 
-          <div className="flex justify-center gap-2">
-            {[...Array(3)].map((_, i) => (
-              <div key={i}
-                className={`w-3 h-1 rounded-full transition-all ${i < attemptsLeft ? 'bg-blue-500' : 'bg-gray-700'}`} />
-            ))}
+        <div className="tries" aria-label={`${triesLeft} of ${MAX_TRIES} tries left`}>
+          <div className="tries__dots" aria-hidden="true">
+            {Array.from({ length: MAX_TRIES }, (_, i) => <i key={i} className={i < triesLeft ? 'is-on' : ''} />)}
           </div>
-          <p className="text-center text-xs text-gray-500">{attemptsLeft} attempt{attemptsLeft !== 1 ? 's' : ''} remaining</p>
+          <span>{triesLeft} {triesLeft === 1 ? 'try' : 'tries'} left</span>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={(e) => handleVerify(e, 'view')} disabled={loading || !password}
-              className="flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 rounded-xl py-3 font-semibold transition border border-gray-700">
-              <Eye size={18} /> View
-            </button>
-            <button type="button" onClick={(e) => handleVerify(e, 'download')} disabled={loading || !password}
-              className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl py-3 font-semibold transition">
-              <Download size={18} /> Save
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="btn-row">
+          <button type="submit" className="btn btn--primary" disabled={!!busy}>
+            <Download size={18} aria-hidden="true" />{busy === 'download' ? 'Unlocking' : 'Save file'}
+          </button>
+          <button type="button" className="btn btn--secondary" disabled={!!busy} onClick={() => unlock('view')}>
+            <Eye size={18} aria-hidden="true" />{busy === 'view' ? 'Unlocking' : 'Preview file'}
+          </button>
+        </div>
+        <p className="form__status" role="status">
+          {slow && 'The server was asleep. It wakes within a minute, so the first unlock is slow.'}
+        </p>
+      </form>
     </div>
   )
 }

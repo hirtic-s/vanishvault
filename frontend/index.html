@@ -1,15 +1,498 @@
 <!doctype html>
-<html lang="en" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VanishVault | Premium Secure File Sharing</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-  </head>
-  <body class="bg-surface-container-lowest text-on-surface font-body selection:bg-primary/30">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!-- type: software · site-kind software · page-type software
+     deal: hero collage, nav nav-centre, footer footer-statement, close close-type, rhythm space, buttons tonal, mark initial, ground sand
+     palette white-link-blue (Sheet and biro: a white sheet and the blue of a signing pen, for a file locked by a password), type host (Host Grotesk + JetBrains Mono), radius soft
+     effect: grain-gradient in the hero's art frame (the one effect)
+     moments: liquid-type in #expiry (the statement: a link's end date is the product, so the type ripples once, like something that does not last)
+     motion: hero entrance: the name arrives first, then what to do · liquid-type in #expiry: the one line the page is about · hover: every link answers -->
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VanishVault: self-deleting file sharing for private files</title>
+<meta name="description" content="Upload a file, set a password and send the link. VanishVault encrypts the file with AES-256 and deletes it when the link expires or three wrong passwords are tried.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="VanishVault: self-deleting file sharing for private files">
+<meta property="og:description" content="Password-protected links that expire. The file is deleted after the timer, the last download or three wrong passwords.">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!-- <link rel="canonical" href="https://vanishvault.vercel.app/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f4f4f4; --p-ink: #111111; --p-muted: #6b6b6b;
+  --p-accent: #1a4be0; --p-accent-ink: #ffffff; --p-action: #1a4be0; --p-action-ink: #ffffff;
+  --p-inv-bg: #111111; --p-inv-surface: #1e1e1e; --p-inv-ink: #ffffff; --p-inv-muted: #9a9a9a;
+  --p-inv-accent: #ffffff; --p-inv-accent-ink: #111111; --p-inv-action: #ffffff; --p-inv-action-ink: #111111;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="/assets/ui/files/fragment.css">
+<link rel="stylesheet" href="/assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/liquid-type/moment.js">
+<style>
+/* page CSS: only what sits inside a visual */
+
+/* hero art: the sender's list of files, cut by the frame's right and bottom edges, and one result card */
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+.d-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .45); text-align: left; }
+.d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; color: #5d6268; }
+.d-win__dots { display: flex; gap: 6px; } .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdfe2; }
+.d-win__body { display: grid; grid-template-columns: 160px 1fr; min-height: 640px; }
+.d-side { padding: 14px 10px; border-right: 1px solid rgb(0 0 0 / .07); display: grid; align-content: start; gap: 2px; font-size: 13px; color: #4d5257; }
+.d-side > span { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; }
+.d-side > span.is-on { background: rgb(0 0 0 / .05); color: #16181a; font-weight: 500; }
+.d-side > span i { width: 14px; height: 14px; border-radius: 4px; background: currentColor; opacity: .3; flex: none; }
+.d-side .d-side__label { font-size: 13px; color: #8a8f94; height: 26px; margin-top: 8px; }
+.d-main { padding: 16px 18px; display: grid; align-content: start; gap: 12px; min-width: 0; padding-right: var(--ly-cut-room); }
+.d-main__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.d-main__head .d-title { font: 600 16px/1.2 var(--font-text); letter-spacing: -0.01em; margin: 0; color: inherit; }
+.d-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 7px; background: #16181a; color: #fff; font-size: 13px; font-weight: 500; }
+.d-tabs { display: flex; gap: 4px; font-size: 13px; } .d-tabs span { padding: 4px 10px; border-radius: 99px; color: #6b7076; } .d-tabs span.is-on { background: rgb(0 0 0 / .06); color: #16181a; font-weight: 500; }
+.d-rows { display: grid; border-top: 1px solid rgb(0 0 0 / .07); }
+.d-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; }
+.d-row img { width: 28px; height: 28px; object-fit: contain; }
+.d-row b { display: block; font-weight: 500; color: #16181a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-row small { color: #6b7076; font-size: 13px; }
+.d-chip { justify-self: end; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 13px; font-weight: 500; background: #e7f4ec; color: #17673f; white-space: nowrap; }
+.d-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.d-chip--low { background: #fdf0dc; color: #8a5300; }
+.d-chip--out { background: #fbe6e3; color: #a3271b; }
+.d-card { background: #fff; color: #16181a; border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text); text-align: left;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 18px 44px -20px rgb(0 0 0 / .45); }
+.d-card .d-title { display: block; margin: 0 0 4px; font: 600 14px/1.3 var(--font-text); }
+.d-card p { margin: 0; color: #5d6268; font-size: 13px; }
+.d-card__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+.d-note__line:first-of-type { border-top: 0; }
+.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e7f4ec; color: #17673f; font-style: normal; font-size: 13px; font-weight: 700; }
+.d-note__line i.warn { background: #fdf0dc; color: #8a5300; }
+.d-note__line i.bad { background: #fbe6e3; color: #a3271b; }
+.d-note__line b { font-weight: 500; color: #16181a; }
+.d-bar { height: 6px; border-radius: 99px; background: #eceeed; overflow: hidden; margin-top: 10px; }
+.d-bar > i { display: block; height: 100%; width: var(--v, 40%); border-radius: inherit; background: var(--d-accent, #1a4be0); }
+.d-stat { font: 600 28px/1 var(--font-text); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.hero__proof { font-size: var(--t-small); color: var(--ink); }
+@media (max-width: 1279px) { .d-main__head .d-btn { display: none; } }
+@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } .d-win__body { min-height: 0; } .d-row:nth-child(n+5) { display: none; } }
+@media (max-width: 639px) { .d-win__body { grid-template-columns: 1fr; min-height: 0; } .d-side, .d-tabs { display: none; } .d-row:nth-child(n+3) { display: none; } }
+
+/* the activity window: the file list beside the open file's log, one app frame across the wrap */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+.app .ui-win__who { font-weight: 500; }
+.ui-fico { width: 24px; height: 24px; object-fit: contain; }
+.ui-win__row { grid-template-columns: 24px minmax(0, 1fr) 96px 44px; }
+.ui-win__cols { grid-template-columns: 24px minmax(0, 1fr) 96px 44px; }
+.ui-win__cols span:first-child { grid-column: 1 / 3; }
+.ui-win__row .ui-win__sub { display: none; }
+.ui-win__row .ui-win__who { display: grid; gap: 2px; min-width: 0; }
+.ui-win__row .ui-win__who small { font-weight: 400; color: var(--u-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-log { display: grid; align-content: start; }
+.ui-log__head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--u-line); }
+.ui-log__head img { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.ui-log__head b { display: block; font-size: 16px; font-weight: 500; line-height: 20px; color: var(--u-ink); }
+.ui-log__head small { color: var(--u-muted); font-size: 13px; line-height: 16px; }
+.ui-log__head .ui-btn { margin-left: auto; flex: none; }
+.ui-log__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--u-line); }
+.ui-log__facts div { padding: 14px 20px; border-left: 1px solid var(--u-line); }
+.ui-log__facts div:first-child { border-left: 0; }
+.ui-log__facts small { display: block; color: var(--u-muted); font-size: 13px; line-height: 16px; }
+.ui-log__facts b { font: 500 20px/28px var(--font-text); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--u-ink); }
+.ui-log__row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 20px; height: 48px; border-bottom: 1px solid var(--u-line); font-size: 13px; line-height: 16px; }
+.ui-log__row time { color: var(--u-muted); font-variant-numeric: tabular-nums; }
+.ui-log__row span { color: var(--u-ink); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-log__row span em { font-style: normal; color: var(--u-muted); font-family: var(--font-mono); }
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } .app .ui-win__side { display: none; } .app .ui-win__body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app > .app__pane--list { max-height: 252px; }
+  .app > .app__pane--list::after { display: none; }
+  .app .ui-win__side { display: none; }
+  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+  .ui-log__head .ui-btn { display: none; }
+  .ui-log__facts div { padding: 12px 12px; }
+  .ui-log__row { height: auto; min-height: 48px; padding-top: 8px; padding-bottom: 8px; }
+  .ui-log__row span { white-space: normal; }
+  .ui-log__row span em { display: block; }
+  #questions .panel { --p-h: 380px; }
+  #questions .wrap > .grid { display: contents; }
+  #questions .faq__item:last-child { display: none; }
+}
+
+/* the rules: four cards on the lit ground */
+#rules .panel { --p-h: 300px; }
+#rules .stage > .at-rise { --ax: 24px; --ay: 28px; --fit-max: 360px; }
+.d-timer { display: grid; gap: 2px; }
+.d-timer .d-stat { font-family: var(--font-mono); font-weight: 500; font-size: 32px; }
+.d-pick { display: flex; gap: 4px; margin-top: 12px; font-size: 13px; }
+.d-pick span { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; background: rgb(0 0 0 / .05); color: #5d6268; }
+.d-pick span.is-on { background: #16181a; color: #fff; font-weight: 500; }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #rules .grid > .card { grid-column: span 6; }
+  #rules .panel { --p-h: 250px; }
+  #rules .stage > .at-rise { --fit-max: calc(100% - 32px); --ax: 16px; --ay: 20px; }
+  #questions .grid > .span-5 { grid-column: span 5; }
+  #questions .grid > .span-6 { grid-column: 7 / span 6; }
+  #questions .faq__item:last-child { display: none; }
+  #expiry .expiry { margin-top: var(--s-10); }
+}
+@media (max-width: 639px) { #rules .panel { --p-h: 170px; } #rules .stage > .at-rise { --ay-sm: 16px; } }
+
+.expiry { margin-top: var(--s-8); }
+.expiry > div { display: grid; gap: 4px; align-content: start; padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.expiry b { font-weight: 500; letter-spacing: -0.02em; }
+/* the storage diagram sits on a lit panel beside its text */
+#storage .panel { --p-h: calc(100svh - var(--padt) - var(--padb) - var(--bar)); }
+#questions .panel { --p-h: 300px; }
+.footer .nav__logo .mark--initial { width: 22px; height: 22px; font-size: 13px; margin-right: 8px; }
+@media (max-width: 1023px) { #storage .panel { --p-h: calc(100svh - var(--padt) - var(--padb) - var(--bar) - 340px); } }
+@media (max-width: 639px) { #storage .panel { --p-h: 457px; } }
+</style>
+</head>
+<body>
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">V</span>VanishVault</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#activity">Activity</a></div>
+      <div class="nav__item"><a class="nav__link" href="#rules">Rules</a></div>
+      <div class="nav__item"><a class="nav__link" href="#storage">Storage</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/dashboard">Dashboard</a>
+      <a class="btn btn--primary" href="/upload">Send a file</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Self-deleting file sharing for private files</h1>
+        <p class="hero__lead">Upload a file, set a password and send the link. The file is encrypted with AES-256 and deleted when the link expires or three wrong passwords are tried.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/upload">Send a file</a><a class="btn btn--secondary" href="#activity">See how it works</a></div>
+        <p class="hero__proof">Files up to 100 MB. Links last 5 minutes to 24 hours.</p>
+      </div>
+      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="11" role="img" aria-label="VanishVault's list of sent files, and a card showing a file deleted after the third wrong password">
+        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
+          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>VanishVault · Activity</span></div>
+          <div class="d-win__body">
+            <div class="d-side">
+              <span class="is-on"><i></i>Active</span><span><i></i>Opened</span><span><i></i>Deleted</span><span><i></i>Alerts</span>
+              <span class="d-side__label">Rules</span><span><i></i>Expiry</span><span><i></i>Downloads</span>
+            </div>
+            <div class="d-main">
+              <div class="d-main__head"><b class="d-title">Active links</b><span class="d-btn">Send a file</span></div>
+              <div class="d-tabs"><span class="is-on">All 6</span><span>Locked 1</span><span>Expiring 2</span></div>
+              <div class="d-rows">
+                <div class="d-row"><img src="/assets/icons/pdf2.svg" alt="" width="28" height="28" loading="lazy"><div><b>contract-signed.pdf</b><small>Expires in 12 min · 3 downloads left</small></div><span class="d-chip">Waiting</span></div>
+                <div class="d-row"><img src="/assets/icons/zip.svg" alt="" width="28" height="28" loading="lazy"><div><b>passport-scan.zip</b><small>Expires in 41 min · 1 try left</small></div><span class="d-chip d-chip--low">Locked soon</span></div>
+                <div class="d-row"><img src="/assets/icons/pdf2.svg" alt="" width="28" height="28" loading="lazy"><div><b>lease-draft.pdf</b><small>Burn after read · 1 download</small></div><span class="d-chip">Waiting</span></div>
+                <div class="d-row"><img src="/assets/icons/zip.svg" alt="" width="28" height="28" loading="lazy"><div><b>site-photos.zip</b><small>Expires in 2 min · 5 downloads left</small></div><span class="d-chip d-chip--low">Expiring</span></div>
+                <div class="d-row"><img src="/assets/icons/pdf2.svg" alt="" width="28" height="28" loading="lazy"><div><b>invoice-0412.pdf</b><small>Opened once · deleted</small></div><span class="d-chip d-chip--out">Deleted</span></div>
+                <div class="d-row"><img src="/assets/icons/zip.svg" alt="" width="28" height="28" loading="lazy"><div><b>drafts-march.zip</b><small>Expires in 23 h · unlimited</small></div><span class="d-chip">Waiting</span></div>
+                <div class="d-row"><img src="/assets/icons/pdf2.svg" alt="" width="28" height="28" loading="lazy"><div><b>tax-form-2025.pdf</b><small>Expires in 3 h · 3 downloads left</small></div><span class="d-chip">Waiting</span></div>
+                <div class="d-row"><img src="/assets/icons/zip.svg" alt="" width="28" height="28" loading="lazy"><div><b>sketches-v2.zip</b><small>Expires in 6 h · unlimited</small></div><span class="d-chip">Waiting</span></div>
+                <div class="d-row"><img src="/assets/icons/pdf2.svg" alt="" width="28" height="28" loading="lazy"><div><b>offer-letter.pdf</b><small>Download limit reached</small></div><span class="d-chip d-chip--out">Deleted</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
+          <div class="d-card__row"><b class="d-title">passport-scan.zip</b><span class="d-chip d-chip--out" data-step data-step-at="4">Deleted</span></div>
+          <div class="d-note__line" data-step><i class="warn">!</i><span>Wrong password, <b>2 tries left</b></span></div>
+          <div class="d-note__line" data-step><i class="warn">!</i><span>Wrong password, <b>1 try left</b></span></div>
+          <div class="d-note__line" data-step><i class="bad">×</i><span>Third try: <b>file deleted</b></span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="activity" aria-labelledby="activity-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5"><h2 id="activity-h">Every file you sent, in one list. <span class="muted">See who opened it, and when.</span></h2></div>
+        <div class="span-6 start-7 stack-5">
+          <p class="t-lead">Each link shows its timer, the downloads it has left and every try on it, right or wrong. Revoke a link and the file is deleted at once.</p>
+          <a class="link" href="/dashboard">Open the dashboard</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="The activity window: a list of sent files beside the open file's log, with two wrong passwords and one opening" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Waiting" data-work="Opened" data-done="Deleted">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Sent files <i>/</i> <b>Active</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/></svg>Active<em>9</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Expiring<em>2</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Opened</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8h4.8l.6-8"/></svg>Deleted</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>File</span><span>Status</span><span>Left</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/pdf2.svg" alt=""><span class="ui-win__who">contract-signed.pdf<small>Opened by 203.0.113.8</small></span><span class="ui-win__st">Waiting</span><span class="ui-win__age">12m</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/zip.svg" alt=""><span class="ui-win__who">passport-scan.zip<small>2 wrong passwords</small></span><span class="ui-win__st is-you">Locked soon</span><span class="ui-win__age">41m</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/pdf2.svg" alt=""><span class="ui-win__who">lease-draft.pdf<small>Burn after read</small></span><span class="ui-win__st">Waiting</span><span class="ui-win__age">58m</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/zip.svg" alt=""><span class="ui-win__who">site-photos.zip<small>1 of 5 downloads</small></span><span class="ui-win__st">Waiting</span><span class="ui-win__age">2m</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/pdf2.svg" alt=""><span class="ui-win__who">invoice-0412.pdf<small>Opened once</small></span><span class="ui-win__st is-done">Deleted</span><span class="ui-win__age">1h</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/zip.svg" alt=""><span class="ui-win__who">drafts-march.zip<small>No downloads yet</small></span><span class="ui-win__st">Waiting</span><span class="ui-win__age">23h</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/pdf2.svg" alt=""><span class="ui-win__who">tax-form-2025.pdf<small>1 of 3 downloads</small></span><span class="ui-win__st">Waiting</span><span class="ui-win__age">3h</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/zip.svg" alt=""><span class="ui-win__who">sketches-v2.zip<small>No downloads yet</small></span><span class="ui-win__st">Waiting</span><span class="ui-win__age">6h</span></li>
+                  <li class="ui-win__row"><img class="ui-fico" width="24" height="24" loading="lazy" src="/assets/icons/pdf2.svg" alt=""><span class="ui-win__who">offer-letter.pdf<small>Opened by 198.51.100.4</small></span><span class="ui-win__st is-done">Deleted</span><span class="ui-win__age">9h</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui ui-panel ui-log">
+            <div class="ui-log__head">
+              <img src="/assets/icons/pdf2.svg" alt="" width="28" height="28" loading="lazy">
+              <div><b>contract-signed.pdf</b><small>Sent with a password · 3 downloads allowed</small></div>
+              <span class="ui-btn ui-btn--ghost ui-btn--sm">Revoke link</span>
+            </div>
+            <div class="ui-log__facts">
+              <div><small>Expires in</small><b>11:42</b></div>
+              <div><small>Downloads left</small><b>2 of 3</b></div>
+              <div><small>Wrong passwords</small><b>0 of 3</b></div>
+            </div>
+            <div class="ui-log__row"><time>14:31</time><span>Opened and saved <em>203.0.113.8</em></span><span class="ui-chip ui-chip--accent ui-chip--plain">Opened</span></div>
+            <div class="ui-log__row"><time>14:29</time><span>Wrong password <em>203.0.113.8</em></span><span class="ui-chip">Try 1</span></div>
+            <div class="ui-log__row"><time>14:22</time><span>Link created, email alert on</span><span class="ui-chip ui-chip--plain">Created</span></div>
+            <div class="ui-log__row"><time>14:22</time><span>Encrypted and stored in Amazon S3</span><span class="ui-chip ui-chip--plain">Stored</span></div>
+            <div class="ui-log__row"><time>Yesterday</time><span>Link expired <em>invoice-0412.pdf</em></span><span class="ui-chip ui-chip--plain">Deleted</span></div>
+            <div class="ui-log__row"><time>Yesterday</time><span>Download limit reached <em>offer-letter.pdf</em></span><span class="ui-chip ui-chip--plain">Deleted</span></div>
+            <div class="ui-log__row"><time>Monday</time><span>Revoked by sender <em>quote-final.pdf</em></span><span class="ui-chip ui-chip--plain">Deleted</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="rules-h">Rules that delete the file. <span class="muted">Set them before you send.</span></h2>
+        </div>
+        <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Sets an end date for the file</h3>
+          <p>Pick 5 minutes, 30 minutes, 1 hour or 24 hours. When the time is up, the file is deleted.</p>
+          <div class="panel" role="img" aria-label="A link that expires in 11 minutes 42 seconds, with the four expiry choices">
+            <div class="stage"><div class="at-rise fit"><div class="ui d-card d-timer" aria-hidden="true">
+              <div class="d-card__row"><b class="d-title">Link expires in</b><span class="d-chip">Active</span></div>
+              <div class="d-stat">11:42</div>
+              <div class="d-bar" style="--v: 58%"><i></i></div>
+              <div class="d-pick"><span>5 min</span><span class="is-on">30 min</span><span>1 h</span><span>24 h</span></div>
+            </div></div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Locks the file after three wrong passwords</h3>
+          <p>The third wrong try deletes the file. You get an alert after every try, not only the last.</p>
+          <div class="panel" role="img" aria-label="Three password tries: two wrong, the third deletes the file">
+            <div class="stage"><div class="at-rise fit"><div class="ui d-card" aria-hidden="true">
+              <div class="d-card__row"><b class="d-title">passport-scan.zip</b><span class="d-chip d-chip--out">Deleted</span></div>
+              <div class="d-note__line"><i class="warn">!</i><span>Try 1, wrong password <b>203.0.113.8</b></span></div>
+              <div class="d-note__line"><i class="warn">!</i><span>Try 2, wrong password <b>203.0.113.8</b></span></div>
+              <div class="d-note__line"><i class="bad">×</i><span>Try 3, <b>file deleted</b></span></div>
+            </div></div></div>
+          </div>
+        </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Deletes the file at the last download</h3>
+          <p>Allow 1, 3 or 5 downloads, or leave it unlimited. The file goes with the last one.</p>
+          <div class="panel" role="img" aria-label="Two of three downloads used on contract-signed.pdf">
+            <div class="stage"><div class="at-rise fit"><div class="ui d-card" aria-hidden="true">
+              <div class="d-card__row"><b class="d-title">contract-signed.pdf</b><span class="d-chip d-chip--low">1 left</span></div>
+              <div class="d-stat" style="margin-top: 8px">2 of 3</div>
+              <p>downloads used</p>
+              <div class="d-bar" style="--v: 66%; --d-accent: #c98a1b"><i></i></div>
+            </div></div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Burns the file after one read</h3>
+          <p>Switch on burn after read and the file is deleted the moment it has been opened.</p>
+          <div class="panel" role="img" aria-label="The switches for a link: burn after read on, email alert on, download limit off">
+            <div class="stage"><div class="at-right to-edge" style="--ax: 32px; --ay: 32px">
+              <div class="ui ui-panel ui-toggles" data-ui="toggles" aria-hidden="true">
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                  <div class="ui-title">Rules for this link</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-tg-count>3 of 4 on</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Burn after read</span><span class="ui-tg__sub">Deleted when opened</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Burn after read" tabindex="-1"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Email me when it opens</span><span class="ui-tg__sub">Through Amazon SES</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Email me when it opens" tabindex="-1"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Limit downloads to 3</span><span class="ui-tg__sub">Deleted on the third</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Limit downloads to 3" tabindex="-1"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Keep after expiry</span><span class="ui-tg__sub">Not offered</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Keep after expiry" tabindex="-1"><i></i></button></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="expiry" aria-labelledby="expiry-h">
+    <div class="wrap">
+      <div data-moment="liquid-type" class="section-head">
+        <h2 id="expiry-h" class="mo-lt__type">Every file link expires.</h2>
+        <p>Links last 5 minutes unless you pick longer, and 24 hours at most.</p>
+      </div>
+      <div class="grid expiry">
+        <div class="span-3"><b class="t-stat">5 minutes</b><span class="muted">Default and shortest</span></div>
+        <div class="span-3"><b class="t-stat">30 minutes</b><span class="muted">Pick it when you send</span></div>
+        <div class="span-3"><b class="t-stat">1 hour</b><span class="muted">Pick it when you send</span></div>
+        <div class="span-3"><b class="t-stat">24 hours</b><span class="muted">The longest</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="storage" aria-labelledby="storage-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="storage-h">Where a file lives. <span class="muted">Encrypted, then stored in Amazon S3.</span></h2>
+          <p class="t-lead">The server encrypts each file with its own AES-256 key before it reaches storage. DynamoDB holds the link&rsquo;s rules, and Amazon SES sends your email alerts.</p>
+        </div>
+        <div class="span-6 start-7">
+          <div class="panel">
+            <div class="dg" data-diagram><script type="application/json">{
+              "layout": "hub",
+              "alt": "VanishVault connects the sender and the recipient to Amazon S3, which stores the encrypted file, DynamoDB, which holds the link's rules, and Amazon SES, which sends email alerts.",
+              "center": {"label": "VanishVault", "icon": "ui:shield-check"},
+              "spokes": [
+                {"label": "Sender", "icon": "ui:upload"},
+                {"label": "Amazon S3", "icon": "aws-s3"},
+                {"label": "DynamoDB", "icon": "aws-dynamodb"},
+                {"label": "Amazon SES", "icon": "aws-ses"},
+                {"label": "Recipient", "icon": "ui:download"}
+              ]
+            }</script></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2m" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="questions-h">Questions</h2>
+          <p class="t-lead muted">Short answers about size, passwords and encryption.</p>
+          <div class="panel" role="img" aria-label="Which file types open in the browser and which download">
+            <div class="stage"><div class="at-rise fit" style="--fit-max: 440px; --ax: max(24px, 50% - 220px); --ay: 28px; --ay-sm: 20px">
+              <div class="ui ui-files" data-ui="files" aria-hidden="true">
+                <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>Opens or downloads</span></div>
+                <ul class="ui-files__grid">
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/pdf2.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">contract.pdf</span><span class="ui-file__kind">Opens in the browser</span><span class="ui-file__bar"><i></i></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/image.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">site-photo.png</span><span class="ui-file__kind">Opens in the browser</span><span class="ui-file__bar"><i></i></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/zip.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">passport-scan.zip</span><span class="ui-file__kind">Downloads</span><span class="ui-file__bar"><i></i></span></li>
+                  <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/word.svg" alt="" width="32" height="32" loading="lazy"></span><span class="ui-file__name">offer-letter.docx</span><span class="ui-file__kind">Downloads</span><span class="ui-file__bar"><i></i></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </div>
+        <div class="span-6 start-7 faq">
+          <div class="faq__item"><h3>How big can a file be?</h3><p>100 MB. Larger uploads are refused.</p></div>
+          <div class="faq__item"><h3>What happens to the file after a wrong password?</h3><p>The try is logged and you are told. The third wrong password deletes the file.</p></div>
+          <div class="faq__item"><h3>Can the recipient preview the file before saving it?</h3><p>Yes. Images and PDFs open in the browser. Other types download.</p></div>
+          <div class="faq__item"><h3>Is the file end-to-end encrypted?</h3><p>No. The server encrypts the file with AES-256 before storing it and decrypts it when the right password is entered. Whoever runs the server can reach the key.</p></div>
+          <div class="faq__item"><h3>Can I cancel a link and delete the file?</h3><p>Yes. Revoke it from the dashboard and the file is deleted at once.</p></div>
+          <div class="faq__item"><h3>Do I need an account to send a file?</h3><p>No. Upload, set a password and copy the link.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer footer--statement closing" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Send the next file with an end date</h2>
+        <p>No account needed.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/upload">Send a file<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">V</span>VanishVault</a>
+          <p class="footer__lede">File links that expire, with a password on every one.</p>
+        </div>
+        <div class="span-3 start-7 footer__col"><h3>Product</h3><ul><li><a href="#activity">Activity</a></li><li><a href="#rules">Rules</a></li><li><a href="#storage">Storage</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>App</h3><ul><li><a href="/upload">Send a file</a></li><li><a href="/dashboard">Dashboard</a></li><li><a href="#questions">Questions</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 VanishVault</span>
+        <span>Product names and logos are trademarks of their owners</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script type="module" src="/assets/diagrams/mount.js"></script>
+</body>
 </html>

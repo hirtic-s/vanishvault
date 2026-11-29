@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# design-skill working files
+.taste-skill/
+shots/
