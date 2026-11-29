@@ -4,9 +4,7 @@ import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { API, getSenderId } from '../lib/api'
-
-const SENDER_ID = getSenderId()
+import { API, authHeaders, getToken } from '../lib/api'
 
 function describe(alert) {
   switch (alert.event) {
@@ -24,9 +22,11 @@ export default function DashboardPage() {
   useEffect(() => {
     const client = new Client({
       webSocketFactory: () => new SockJS(`${API}/ws`),
+      // Called on every (re)connect so an expired token is replaced before the handshake.
+      beforeConnect: async () => { client.connectHeaders = { Authorization: `Bearer ${await getToken()}` } },
       onConnect: () => {
         setConnected(true)
-        client.subscribe(`/user/${SENDER_ID}/queue/alerts`, msg => {
+        client.subscribe('/user/queue/alerts', msg => {
           const data = JSON.parse(msg.body)
           setAlerts(prev => [{ ...data, id: crypto.randomUUID(), at: new Date() }, ...prev])
         })
@@ -41,7 +41,7 @@ export default function DashboardPage() {
 
   async function revoke(fileId) {
     try {
-      await axios.delete(`${API}/api/file/${fileId}/revoke`)
+      await axios.delete(`${API}/api/file/${fileId}/revoke`, { headers: await authHeaders() })
       toast.success('Link revoked and file deleted')
       setAlerts(prev => prev.filter(a => a.fileId !== fileId))
     } catch {

@@ -4,7 +4,7 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { Check, Copy, Eye, EyeOff, FileUp } from 'lucide-react'
 import { QRCodeSVG as QRCode } from 'qrcode.react'
-import { API, MAX_BYTES, formatBytes, getSenderId } from '../lib/api'
+import { API, MAX_BYTES, formatBytes, authHeaders } from '../lib/api'
 
 const EXPIRIES = [
   { value: 5, label: '5 min', long: '5 minutes' },
@@ -95,7 +95,6 @@ export default function UploadPage() {
     const form = new FormData()
     form.append('file', file)
     form.append('password', password)
-    form.append('senderId', getSenderId())
     form.append('senderEmail', email)
     form.append('expiryMinutes', expiry)
     form.append('maxDownloads', maxDownloads)
@@ -106,6 +105,7 @@ export default function UploadPage() {
     const slowTimer = setTimeout(() => setSlow(true), 6000)
     try {
       const { data } = await axios.post(`${API}/api/upload`, form, {
+        headers: await authHeaders(),
         onUploadProgress: ev => { if (ev.total) setProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100))) },
       })
       setResult({ ...data, expiresAt: new Date(Date.now() + expiry * 60000), burn })

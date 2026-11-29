@@ -1,17 +1,40 @@
 export const API = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
-// There are no accounts: each browser gets its own sender id, so alerts reach only the browser that sent the file.
-export function getSenderId() {
+// There are no accounts: the server mints an anonymous identity (a signed JWT) per browser.
+// The token authorises uploads, revoking, and the live alert socket, so alerts reach only the browser that sent the file.
+const TOKEN_KEY = 'vv-token'
+
+function readToken() {
   try {
-    let id = localStorage.getItem('vv-sender')
-    if (!id) {
-      id = 'vv-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
-      localStorage.setItem('vv-sender', id)
-    }
-    return id
+    const token = localStorage.getItem(TOKEN_KEY)
+    if (!token) return null
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return exp * 1000 - Date.now() > 60_000 ? token : null // refresh when under a minute left
   } catch {
-    return 'vv-anonymous'
+    return null
   }
+}
+
+let pending = null
+
+export async function getToken() {
+  const existing = readToken()
+  if (existing) return existing
+  pending ??= fetch(`${API}/api/auth/session`, { method: 'POST' })
+    .then(res => {
+      if (!res.ok) throw new Error('session failed')
+      return res.json()
+    })
+    .then(({ token }) => {
+      try { localStorage.setItem(TOKEN_KEY, token) } catch { /* private mode: token lives for this call only */ }
+      return token
+    })
+    .finally(() => { pending = null })
+  return pending
+}
+
+export async function authHeaders() {
+  return { Authorization: `Bearer ${await getToken()}` }
 }
 
 export function formatBytes(n) {

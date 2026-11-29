@@ -1,5 +1,8 @@
 package com.vanishvault.controller;
 
+import com.vanishvault.auth.JwtAuthInterceptor;
+import com.vanishvault.event.FileEvent;
+import com.vanishvault.event.FileEventPublisher;
 import com.vanishvault.model.FileMetadata;
 import com.vanishvault.service.*;
 import lombok.RequiredArgsConstructor;
@@ -20,9 +23,8 @@ public class FileAccessController {
 
     private final S3Service s3Service;
     private final FileMetadataService fileMetadataService;
-    private final NotificationService notificationService;
+    private final FileEventPublisher eventPublisher;
     private final AccessLogService accessLogService;
-    private final EmailService emailService;
     private final EncryptionService encryptionService;
     private final BCryptPasswordEncoder passwordEncoder;
 
@@ -47,9 +49,7 @@ public class FileAccessController {
             s3Service.delete(meta.getS3Key());
             fileMetadataService.delete(fileId);
             accessLogService.log(fileId, ipAddress, "EXPIRED", false);
-            notificationService.notifyFileDeleted(meta.getSenderId(), fileId, "Link expired");
-            if (!meta.getSenderEmail().isEmpty())
-                emailService.sendFileDeletedAlert(meta.getSenderEmail(), fileId, "Link expired");
+            eventPublisher.publish(FileEvent.deleted(fileId, meta.getSenderId(), meta.getSenderEmail(), "Link expired", true));
             return ResponseEntity.status(HttpStatus.GONE)
                     .body(Map.of("error", "This link has expired"));
         }
@@ -66,7 +66,7 @@ public class FileAccessController {
             s3Service.delete(meta.getS3Key());
             fileMetadataService.delete(fileId);
             accessLogService.log(fileId, ipAddress, "LIMIT_REACHED", false);
-            notificationService.notifyFileDeleted(meta.getSenderId(), fileId, "Download limit reached");
+            eventPublisher.publish(FileEvent.deleted(fileId, meta.getSenderId(), meta.getSenderEmail(), "Download limit reached", false));
             return ResponseEntity.status(HttpStatus.GONE)
                     .body(Map.of("error", "Download limit reached. File deleted."));
         }
@@ -76,14 +76,12 @@ public class FileAccessController {
             fileMetadataService.incrementFailCount(fileId);
             int newFail = meta.getFailCount() + 1;
             accessLogService.log(fileId, ipAddress, "WRONG_PASSWORD", false);
-            notificationService.notifyWrongPassword(meta.getSenderId(), fileId, newFail);
+            eventPublisher.publish(FileEvent.wrongPassword(fileId, meta.getSenderId(), ipAddress, newFail));
 
             if (newFail >= 3) {
                 s3Service.delete(meta.getS3Key());
                 fileMetadataService.delete(fileId);
-                notificationService.notifyFileDeleted(meta.getSenderId(), fileId, "Too many failed attempts");
-                if (!meta.getSenderEmail().isEmpty())
-                    emailService.sendFileDeletedAlert(meta.getSenderEmail(), fileId, "Too many failed attempts");
+                eventPublisher.publish(FileEvent.breach(fileId, meta.getSenderId(), meta.getSenderEmail(), ipAddress, newFail));
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Too many failed attempts. File deleted."));
             }
@@ -99,15 +97,13 @@ public class FileAccessController {
 
         fileMetadataService.incrementDownloadCount(fileId);
         accessLogService.log(fileId, ipAddress, "FILE_OPENED", true);
-        notificationService.notifyFileOpened(meta.getSenderId(), fileId);
-        if (!meta.getSenderEmail().isEmpty())
-            emailService.sendFileOpenedAlert(meta.getSenderEmail(), fileId, ipAddress);
+        eventPublisher.publish(FileEvent.opened(fileId, meta.getSenderId(), meta.getSenderEmail(), ipAddress));
 
         // Burn after read — delete immediately after serving
         if (meta.isBurnAfterRead()) {
             s3Service.delete(meta.getS3Key());
             fileMetadataService.delete(fileId);
-            notificationService.notifyFileDeleted(meta.getSenderId(), fileId, "Burned after read");
+            eventPublisher.publish(FileEvent.deleted(fileId, meta.getSenderId(), meta.getSenderEmail(), "Burned after read", false));
         }
 
         return ResponseEntity.ok()
@@ -119,23 +115,30 @@ public class FileAccessController {
 
     // Revoke link manually
     @DeleteMapping("/{fileId}/revoke")
-    public ResponseEntity<?> revokeFile(@PathVariable String fileId) {
+    public ResponseEntity<?> revokeFile(@PathVariable String fileId,
+                                        @RequestAttribute(JwtAuthInterceptor.SENDER_ATTR) String requester) {
         Optional<FileMetadata> opt = fileMetadataService.findById(fileId);
-        if (opt.isEmpty())
+        // Not-yours looks identical to not-found so file ids can't be probed.
+        if (opt.isEmpty() || !opt.get().getSenderId().equals(requester))
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", "File not found"));
 
         FileMetadata meta = opt.get();
         s3Service.delete(meta.getS3Key());
         fileMetadataService.delete(fileId);
-        notificationService.notifyFileDeleted(meta.getSenderId(), fileId, "Manually revoked by sender");
+        eventPublisher.publish(FileEvent.deleted(fileId, meta.getSenderId(), meta.getSenderEmail(), "Manually revoked by sender", false));
 
         return ResponseEntity.ok(Map.of("message", "File revoked and deleted successfully"));
     }
 
     // Get access logs for a file
     @GetMapping("/{fileId}/logs")
-    public ResponseEntity<?> getAccessLogs(@PathVariable String fileId) {
+    public ResponseEntity<?> getAccessLogs(@PathVariable String fileId,
+                                           @RequestAttribute(JwtAuthInterceptor.SENDER_ATTR) String requester) {
+        Optional<FileMetadata> opt = fileMetadataService.findById(fileId);
+        if (opt.isEmpty() || !opt.get().getSenderId().equals(requester))
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "File not found"));
         return ResponseEntity.ok(accessLogService.getLogsForFile(fileId));
     }
 }

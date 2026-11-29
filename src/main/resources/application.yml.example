@@ -10,6 +10,22 @@ spring:
       max-file-size: 100MB
       max-request-size: 100MB
 
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: vanishvault-notifier
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        max.block.ms: 3000          # fail fast (and fall back inline) if the broker is down
+        delivery.timeout.ms: 5000
+        request.timeout.ms: 3000
+
 aws:
   access-key: YOUR_AWS_ACCESS_KEY
   secret-key: YOUR_AWS_SECRET_KEY
@@ -22,3 +38,9 @@ aws:
 
 app:
   base-url: http://localhost:5173
+  kafka:
+    enabled: false   # true = publish lifecycle events to Kafka; false = handle alerts inline
+    topic: vanishvault.file-events
+  jwt:
+    secret: CHANGE_ME_to_a_random_string_of_at_least_32_chars
+    ttl-hours: 720

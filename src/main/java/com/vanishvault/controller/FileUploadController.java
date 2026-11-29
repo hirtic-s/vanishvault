@@ -1,5 +1,8 @@
 package com.vanishvault.controller;
 
+import com.vanishvault.auth.JwtAuthInterceptor;
+import com.vanishvault.event.FileEvent;
+import com.vanishvault.event.FileEventPublisher;
 import com.vanishvault.model.FileMetadata;
 import com.vanishvault.service.EncryptionService;
 import com.vanishvault.service.FileMetadataService;
@@ -26,6 +29,7 @@ public class FileUploadController {
     private final FileMetadataService fileMetadataService;
     private final BCryptPasswordEncoder passwordEncoder;
     private final EncryptionService encryptionService;
+    private final FileEventPublisher eventPublisher;
 
     @Value("${app.base-url}")
     private String baseUrl;
@@ -34,7 +38,7 @@ public class FileUploadController {
     public ResponseEntity<?> uploadFile(
             @RequestParam("file")           MultipartFile file,
             @RequestParam("password")       String password,
-            @RequestParam("senderId")       String senderId,
+            @RequestAttribute(JwtAuthInterceptor.SENDER_ATTR) String senderId,
             @RequestParam(value = "senderEmail",    defaultValue = "")  String senderEmail,
             @RequestParam(value = "expiryMinutes",  defaultValue = "5") int expiryMinutes,
             @RequestParam(value = "maxDownloads",   defaultValue = "0") int maxDownloads,
@@ -67,6 +71,8 @@ public class FileUploadController {
                 .ttl(Instant.now().plusSeconds((long) expiryMinutes * 60).getEpochSecond())
                 .status("ACTIVE")
                 .build());
+
+        eventPublisher.publish(FileEvent.uploaded(fileId, senderId));
 
         return ResponseEntity.ok(Map.of(
                 "fileId",       fileId,
