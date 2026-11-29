@@ -16,3 +16,15 @@ frontend/dist/
 
 # Mac
 .DS_Store
+
+# Runtime / test leftovers
+*.log
+*.pid
+.vscode/
+burned.txt
+downloaded.txt
+out.txt
+secret.txt
+t.txt
+testfile.txt
+frontend/t.txt

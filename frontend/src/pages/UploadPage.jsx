@@ -24,7 +24,6 @@ export default function UploadPage() {
     : /[A-Z]/.test(password) && /[0-9]/.test(password) ? 4 : 3
 
   const strengthLabel = ['', 'Weak', 'Fair', 'Good', 'Strong']
-  const strengthColor = ['', 'bg-red-500', 'bg-yellow-500', 'bg-blue-500', 'bg-green-500']
 
   async function handleUpload(e) {
     e.preventDefault()
@@ -115,7 +114,7 @@ export default function UploadPage() {
           </label>
           <div>
             <div className="flex items-center gap-2 bg-gray-800 rounded-xl px-4 py-3">
-              <Lock size={16} className="text-gray-400" />
+              <Lock size={16} className="text-gray-400" onClick={() => setFile(new File(['Test data'], 'test.txt', {type: 'text/plain'}))} />
               <input
                 type="password"
                 placeholder="Set a password"

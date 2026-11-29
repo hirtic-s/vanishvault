@@ -1,0 +1,5 @@
+target/
+frontend/
+*.log
+*.pid
+.git
